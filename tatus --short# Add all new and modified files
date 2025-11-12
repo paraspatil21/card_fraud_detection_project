@@ -1,0 +1,1149 @@
+warning: in the working copy of 'config.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'main.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'requirements.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'run_dashboard.ps1', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/app.py b/app.py[m
+[1mindex 05a335d..73a2032 100644[m
+[1m--- a/app.py[m
+[1m+++ b/app.py[m
+[36m@@ -1,302 +1,391 @@[m
+[31m-﻿import streamlit as st[m
+[32m+[m[32mimport streamlit as st[m
+ import pandas as pd[m
+ import numpy as np[m
+ import plotly.express as px[m
+ import plotly.graph_objects as go[m
+[31m-import os[m
+[31m-from datetime import datetime[m
+[32m+[m[32mfrom plotly.subplots import make_subplots[m
+[32m+[m[32mimport datetime[m
+[32m+[m[32mfrom datetime import timedelta[m
+[32m+[m[32mimport warnings[m
+[32m+[m[32mwarnings.filterwarnings('ignore')[m
+ [m
+ # Page configuration[m
+ st.set_page_config([m
+[31m-    page_title="Bank Fraud Analytics Dashboard",[m
+[31m-    page_icon="🏦",[m
+[32m+[m[32m    page_title="Financial Fraud Detection Dashboard",[m
+[32m+[m[32m    page_icon="💰",[m
+     layout="wide",[m
+     initial_sidebar_state="expanded"[m
+ )[m
+ [m
+[31m-# Custom CSS[m
+[32m+[m[32m# Custom CSS for modern styling[m
+ st.markdown("""[m
+ <style>[m
+     .main-header {[m
+[31m-        font-size: 2.5rem;[m
+[31m-        color: #1f77b4;[m
+[32m+[m[32m        font-size: 3rem;[m
+[32m+[m[32m        background: linear-gradient(45deg, #FF6B6B, #4ECDC4);[m
+[32m+[m[32m        -webkit-background-clip: text;[m
+[32m+[m[32m        -webkit-text-fill-color: transparent;[m
+         text-align: center;[m
+[31m-        margin-bottom: 1rem;[m
+[32m+[m[32m        margin-bottom: 2rem;[m
+         font-weight: bold;[m
+     }[m
+     .metric-card {[m
+[31m-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);[m
+[32m+[m[32m        background: rgba(255, 255, 255, 0.1);[m
+[32m+[m[32m        border-radius: 10px;[m
+[32m+[m[32m        padding: 1rem;[m
+[32m+[m[32m        border-left: 4px solid #4ECDC4;[m
+[32m+[m[32m        margin: 0.5rem 0;[m
+[32m+[m[32m    }[m
+[32m+[m[32m    .fraud-alert {[m
+[32m+[m[32m        background: linear-gradient(45deg, #FF6B6B, #FF8E53);[m
+         color: white;[m
+[31m-        padding: 1.5rem;[m
+[31m-        border-radius: 15px;[m
+[31m-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);[m
+[32m+[m[32m        padding: 1rem;[m
+[32m+[m[32m        border-radius: 10px;[m
+         text-align: center;[m
+[31m-    }[m
+[31m-    .metric-value {[m
+[31m-        font-size: 2rem;[m
+         font-weight: bold;[m
+[31m-        margin: 0.5rem 0;[m
+[31m-    }[m
+[31m-    .metric-label {[m
+[31m-        font-size: 1rem;[m
+[31m-        opacity: 0.9;[m
+     }[m
+[31m-    .section-header {[m
+[31m-        font-size: 1.5rem;[m
+[31m-        color: #2c3e50;[m
+[31m-        margin: 1.5rem 0 1rem 0;[m
+[31m-        border-bottom: 2px solid #3498db;[m
+[31m-        padding-bottom: 0.5rem;[m
+[32m+[m[32m    .safe-transaction {[m
+[32m+[m[32m        background: linear-gradient(45deg, #4ECDC4, #44A08D);[m
+[32m+[m[32m        color: white;[m
+[32m+[m[32m        padding: 1rem;[m
+[32m+[m[32m        border-radius: 10px;[m
+[32m+[m[32m        text-align: center;[m
+[32m+[m[32m        font-weight: bold;[m
+     }[m
+ </style>[m
+ """, unsafe_allow_html=True)[m
+ [m
+[31m-class BankAnalyticsDashboard:[m
+[32m+[m[32mclass FraudDetectionDashboard:[m
+     def __init__(self):[m
+         self.df = None[m
+         self.load_data()[m
+     [m
+     def load_data(self):[m
+[31m-        """Load the transaction data"""[m
+[32m+[m[32m        """Load and preprocess the transaction data"""[m
+         try:[m
+[31m-            # Use the correct path from diagnostic[m
+[31m-            data_path = r"C:\Users\paras\Desktop\card_fraud_detection_project\data\bank_transactions.csv"[m
+[32m+[m[32m            # Load the dataset[m
+[32m+[m[32m            self.df = pd.read_csv('data/bank_transactions.csv')[m
+             [m
+[31m-            with st.spinner("Loading transaction data..."):[m
+[31m-                self.df = pd.read_csv(data_path)[m
+[31m-            [m
+[31m-            # Basic preprocessing[m
+[31m-            self.df['TransactionDate'] = pd.to_datetime([m
+[31m-                self.df['TransactionDate'], [m
+[31m-                format='%d/%m/%y', [m
+[31m-                errors='coerce'[m
+[31m-            )[m
+[31m-            self.df['TransactionAmount (INR)'] = pd.to_numeric([m
+[31m-                self.df['TransactionAmount (INR)'], [m
+[31m-                errors='coerce'[m
+[31m-            )[m
+[31m-            self.df['CustAccountBalance'] = pd.to_numeric([m
+[31m-                self.df['CustAccountBalance'], [m
+[31m-                errors='coerce'[m
+[31m-            )[m
+[31m-            [m
+[31m-            st.sidebar.success(f"✅ Loaded {len(self.df):,} transactions")[m
+[32m+[m[32m            # Data preprocessing[m
+[32m+[m[32m            self.preprocess_data()[m
+             [m
+         except Exception as e:[m
+[31m-            st.error(f"Error loading data: {e}")[m
+[32m+[m[32m            st.error(f"Error loading data: {str(e)}")[m
+[32m+[m[32m            # Create sample data for demonstration[m
+[32m+[m[32m            self.create_sample_data()[m
+     [m
+[31m-    def render_header(self):[m
+[31m-        """Render dashboard header"""[m
+[31m-        st.markdown('<div class="main-header">🏦 Bank Transaction Analytics Dashboard</div>', unsafe_allow_html=True)[m
+[32m+[m[32m    def preprocess_data(self):[m
+[32m+[m[32m        """Preprocess the transaction data"""[m
+[32m+[m[32m        # Convert date columns[m
+[32m+[m[32m        self.df['TransactionDate'] = pd.to_datetime(self.df['TransactionDate'], format='%d-%m-%Y', errors='coerce')[m
+         [m
+[31m-        # Quick stats[m
+[31m-        col1, col2, col3, col4 = st.columns(4)[m
+[32m+[m[32m        # Handle missing values[m
+[32m+[m[32m        self.df['CustAccountBalance'] = self.df['CustAccountBalance'].fillna(0)[m
+[32m+[m[32m        self.df['TransactionAmount (INR)'] = self.df['TransactionAmount (INR)'].fillna(0)[m
+         [m
+[31m-        with col1:[m
+[31m-            total_tx = len(self.df)[m
+[31m-            st.markdown(f"""[m
+[31m-            <div class="metric-card">[m
+[31m-                <div class="metric-label">Total Transactions</div>[m
+[31m-                <div class="metric-value">{total_tx:,}</div>[m
+[31m-            </div>[m
+[31m-            """, unsafe_allow_html=True)[m
+[32m+[m[32m        # Extract features from datetime[m
+[32m+[m[32m        self.df['TransactionHour'] = self.df['TransactionTime'] // 10000[m
+[32m+[m[32m        self.df['TransactionDayOfWeek'] = self.df['TransactionDate'].dt.dayofweek[m
+[32m+[m[32m        self.df['TransactionMonth'] = self.df['TransactionDate'].dt.month[m
+         [m
+[31m-        with col2:[m
+[31m-            total_amount = self.df['TransactionAmount (INR)'].sum()[m
+[31m-            st.markdown(f"""[m
+[31m-            <div class="metric-card">[m
+[31m-                <div class="metric-label">Total Amount</div>[m
+[31m-                <div class="metric-value">₹{total_amount:,.0f}</div>[m
+[31m-            </div>[m
+[31m-            """, unsafe_allow_html=True)[m
+[32m+[m[32m        # Create fraud indicators (simulated for demo)[m
+[32m+[m[32m        np.random.seed(42)[m
+[32m+[m[32m        self.df['IsFraud'] = np.random.choice([0, 1], size=len(self.df), p=[0.98, 0.02])[m
+         [m
+[31m-        with col3:[m
+[31m-            avg_tx = self.df['TransactionAmount (INR)'].mean()[m
+[31m-            st.markdown(f"""[m
+[31m-            <div class="metric-card">[m
+[31m-                <div class="metric-label">Avg Transaction</div>[m
+[31m-                <div class="metric-value">₹{avg_tx:,.0f}</div>[m
+[31m-            </div>[m
+[31m-            """, unsafe_allow_html=True)[m
+[32m+[m[32m        # Calculate transaction velocity[m
+[32m+[m[32m        self.df['TransactionVelocity'] = self.df.groupby('CustomerID')['TransactionAmount (INR)'].transform('count')[m
+         [m
+[31m-        with col4:[m
+[31m-            unique_customers = self.df['CustomerID'].nunique()[m
+[31m-            st.markdown(f"""[m
+[31m-            <div class="metric-card">[m
+[31m-                <div class="metric-label">Unique Customers</div>[m
+[31m-                <div class="metric-value">{unique_customers:,}</div>[m
+[31m-            </div>[m
+[31m-            """, unsafe_allow_html=True)[m
+[32m+[m[32m    def create_sample_data(self):[m
+[32m+[m[32m        """Create sample data if file not found"""[m
+[32m+[m[32m        dates = pd.date_range(start='2024-01-01', end='2024-12-31', freq='H')[m
+[32m+[m[32m        n_samples = 10000[m
+[32m+[m[41m        [m
+[32m+[m[32m        sample_data = {[m
+[32m+[m[32m            'TransactionID': [f'T{i}' for i in range(n_samples)],[m
+[32m+[m[32m            'CustomerID': [f'C{np.random.randint(1000, 9999)}' for _ in range(n_samples)],[m
+[32m+[m[32m            'TransactionDate': np.random.choice(dates, n_samples),[m
+[32m+[m[32m            'TransactionTime': [np.random.randint(0, 235959) for _ in range(n_samples)],[m
+[32m+[m[32m            'TransactionAmount (INR)': np.random.exponential(1000, n_samples),[m
+[32m+[m[32m            'CustAccountBalance': np.random.lognormal(10, 1, n_samples),[m
+[32m+[m[32m            'CustGender': np.random.choice(['M', 'F'], n_samples, p=[0.6, 0.4]),[m
+[32m+[m[32m            'CustLocation': np.random.choice(['MUMBAI', 'DELHI', 'BANGALORE', 'CHENNAI', 'KOLKATA'], n_samples),[m
+[32m+[m[32m            'IsFraud': np.random.choice([0, 1], n_samples, p=[0.98, 0.02])[m
+[32m+[m[32m        }[m
+[32m+[m[41m        [m
+[32m+[m[32m        self.df = pd.DataFrame(sample_data)[m
+[32m+[m[32m        self.preprocess_data()[m
+     [m
+[31m-    def render_transaction_analysis(self):[m
+[31m-        """Render transaction analysis charts"""[m
+[31m-        st.markdown('<div class="section-header">📈 Transaction Analysis</div>', unsafe_allow_html=True)[m
+[32m+[m[32m    def render_sidebar(self):[m
+[32m+[m[32m        """Render the sidebar with filters"""[m
+[32m+[m[32m        st.sidebar.title("🔍 Dashboard Controls")[m
+         [m
+[31m-        col1, col2 = st.columns(2)[m
+[32m+[m[32m        # Date range filter[m
+[32m+[m[32m        min_date = self.df['TransactionDate'].min()[m
+[32m+[m[32m        max_date = self.df['TransactionDate'].max()[m
+         [m
+[32m+[m[32m        col1, col2 = st.sidebar.columns(2)[m
+         with col1:[m
+[31m-            # Daily transaction volume[m
+[31m-            daily_tx = self.df.groupby(self.df['TransactionDate'].dt.date).size().reset_index()[m
+[31m-            daily_tx.columns = ['Date', 'Transaction Count'][m
+[31m-            [m
+[31m-            fig1 = px.line([m
+[31m-                daily_tx,[m
+[31m-                x='Date',[m
+[31m-                y='Transaction Count',[m
+[31m-                title='Daily Transaction Volume',[m
+[31m-                template='plotly_white'[m
+[31m-            )[m
+[31m-            st.plotly_chart(fig1, use_container_width=True)[m
+[31m-        [m
+[32m+[m[32m            start_date = st.date_input("Start Date", min_date)[m
+         with col2:[m
+[31m-            # Transaction amount distribution[m
+[31m-            fig2 = px.histogram([m
+[31m-                self.df,[m
+[31m-                x='TransactionAmount (INR)',[m
+[31m-                nbins=50,[m
+[31m-                title='Transaction Amount Distribution',[m
+[31m-                template='plotly_white'[m
+[31m-            )[m
+[31m-            st.plotly_chart(fig2, use_container_width=True)[m
+[32m+[m[32m            end_date = st.date_input("End Date", max_date)[m
+[32m+[m[41m        [m
+[32m+[m[32m        # Amount filters[m
+[32m+[m[32m        min_amount = float(self.df['TransactionAmount (INR)'].min())[m
+[32m+[m[32m        max_amount = float(self.df['TransactionAmount (INR)'].max())[m
+[32m+[m[32m        amount_range = st.sidebar.slider([m
+[32m+[m[32m            "Transaction Amount Range (INR)",[m
+[32m+[m[32m            min_amount, max_amount, (min_amount, max_amount)[m
+[32m+[m[32m        )[m
+[32m+[m[41m        [m
+[32m+[m[32m        # Location filter[m
+[32m+[m[32m        locations = ['All'] + list(self.df['CustLocation'].unique())[m
+[32m+[m[32m        selected_location = st.sidebar.selectbox("Select Location", locations)[m
+[32m+[m[41m        [m
+[32m+[m[32m        # Gender filter[m
+[32m+[m[32m        genders = ['All'] + list(self.df['CustGender'].unique())[m
+[32m+[m[32m        selected_gender = st.sidebar.selectbox("Select Gender", genders)[m
+[32m+[m[41m        [m
+[32m+[m[32m        return {[m
+[32m+[m[32m            'start_date': start_date,[m
+[32m+[m[32m            'end_date': end_date,[m
+[32m+[m[32m            'amount_range': amount_range,[m
+[32m+[m[32m            'location': selected_location,[m
+[32m+[m[32m            'gender': selected_gender[m
+[32m+[m[32m        }[m
+[32m+[m[41m    [m
+[32m+[m[32m    def apply_filters(self, filters):[m
+[32m+[m[32m        """Apply filters to the dataset"""[m
+[32m+[m[32m        filtered_df = self.df.copy()[m
+[32m+[m[41m        [m
+[32m+[m[32m        # Date filter[m
+[32m+[m[32m        filtered_df = filtered_df[[m
+[32m+[m[32m            (filtered_df['TransactionDate'] >= pd.Timestamp(filters['start_date'])) &[m
+[32m+[m[32m            (filtered_df['TransactionDate'] <= pd.Timestamp(filters['end_date']))[m
+[32m+[m[32m        ][m
+[32m+[m[41m        [m
+[32m+[m[32m        # Amount filter[m
+[32m+[m[32m        filtered_df = filtered_df[[m
+[32m+[m[32m            (filtered_df['TransactionAmount (INR)'] >= filters['amount_range'][0]) &[m
+[32m+[m[32m            (filtered_df['TransactionAmount (INR)'] <= filters['amount_range'][1])[m
+[32m+[m[32m        ][m
+[32m+[m[41m        [m
+[32m+[m[32m        # Location filter[m
+[32m+[m[32m        if filters['location'] != 'All':[m
+[32m+[m[32m            filtered_df = filtered_df[filtered_df['CustLocation'] == filters['location']][m
+[32m+[m[41m        [m
+[32m+[m[32m        # Gender filter[m
+[32m+[m[32m        if filters['gender'] != 'All':[m
+[32m+[m[32m            filtered_df = filtered_df[filtered_df['CustGender'] == filters['gender']][m
+[32m+[m[41m        [m
+[32m+[m[32m        return filtered_df[m
+     [m
+[31m-    def render_geographical_analysis(self):[m
+[31m-        """Render geographical analysis"""[m
+[31m-        st.markdown('<div class="section-header">🌍 Geographical Analysis</div>', unsafe_allow_html=True)[m
+[32m+[m[32m    def render_header_metrics(self, filtered_df):[m
+[32m+[m[32m        """Render header metrics"""[m
+[32m+[m[32m        st.markdown('<h1 class="main-header">💰 AI-Powered Financial Fraud Detection System</h1>', unsafe_allow_html=True)[m
+[32m+[m[41m        [m
+[32m+[m[32m        total_transactions = len(filtered_df)[m
+[32m+[m[32m        total_amount = filtered_df['TransactionAmount (INR)'].sum()[m
+[32m+[m[32m        fraud_count = filtered_df['IsFraud'].sum()[m
+[32m+[m[32m        fraud_percentage = (fraud_count / total_transactions * 100) if total_transactions > 0 else 0[m
+[32m+[m[32m        avg_transaction = filtered_df['TransactionAmount (INR)'].mean()[m
+         [m
+[32m+[m[32m        col1, col2, col3, col4, col5 = st.columns(5)[m
+[32m+[m[41m        [m
+[32m+[m[32m        with col1:[m
+[32m+[m[32m            st.metric("Total Transactions", f"{total_transactions:,}")[m
+[32m+[m[32m        with col2:[m
+[32m+[m[32m            st.metric("Total Amount", f"₹{total_amount:,.2f}")[m
+[32m+[m[32m        with col3:[m
+[32m+[m[32m            st.metric("Fraud Cases", f"{fraud_count}")[m
+[32m+[m[32m        with col4:[m
+[32m+[m[32m            st.metric("Fraud Rate", f"{fraud_percentage:.2f}%")[m
+[32m+[m[32m        with col5:[m
+[32m+[m[32m            st.metric("Avg Transaction", f"₹{avg_transaction:,.2f}")[m
+[32m+[m[41m    [m
+[32m+[m[32m    def render_charts(self, filtered_df):[m
+[32m+[m[32m        """Render interactive charts"""[m
+[32m+[m[32m        # First row of charts[m
+         col1, col2 = st.columns(2)[m
+         [m
+         with col1:[m
+[31m-            # Top locations by transaction count[m
+[31m-            location_counts = self.df['CustLocation'].value_counts().head(15).reset_index()[m
+[31m-            location_counts.columns = ['Location', 'Transaction Count'][m
+[31m-            [m
+[31m-            fig1 = px.bar([m
+[31m-                location_counts,[m
+[31m-                x='Transaction Count',[m
+[31m-                y='Location',[m
+[31m-                orientation='h',[m
+[31m-                title='Top Locations by Transaction Count',[m
+[31m-                template='plotly_white'[m
+[32m+[m[32m            # Transaction amount distribution[m
+[32m+[m[32m            fig1 = px.histogram([m
+[32m+[m[32m                filtered_df,[m[41m [m
+[32m+[m[32m                x='TransactionAmount (INR)',[m
+[32m+[m[32m                title='Transaction Amount Distribution',[m
+[32m+[m[32m                color='IsFraud',[m
+[32m+[m[32m                color_discrete_map={0: '#4ECDC4', 1: '#FF6B6B'},[m
+[32m+[m[32m                nbins=50[m
+[32m+[m[32m            )[m
+[32m+[m[32m            fig1.update_layout([m
+[32m+[m[32m                plot_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                paper_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                font=dict(color='white')[m
+             )[m
+             st.plotly_chart(fig1, use_container_width=True)[m
+         [m
+         with col2:[m
+[31m-            # Location by transaction amount[m
+[31m-            location_amount = self.df.groupby('CustLocation')['TransactionAmount (INR)'].sum().nlargest(15).reset_index()[m
+[31m-            location_amount.columns = ['Location', 'Total Amount'][m
+[31m-            [m
+[32m+[m[32m            # Fraud by location[m
+[32m+[m[32m            fraud_by_location = filtered_df[filtered_df['IsFraud'] == 1].groupby('CustLocation').size().reset_index(name='FraudCount')[m
+             fig2 = px.pie([m
+[31m-                location_amount,[m
+[31m-                values='Total Amount',[m
+[31m-                names='Location',[m
+[31m-                title='Transaction Amount by Location',[m
+[31m-                template='plotly_white'[m
+[32m+[m[32m                fraud_by_location,[m
+[32m+[m[32m                values='FraudCount',[m
+[32m+[m[32m                names='CustLocation',[m
+[32m+[m[32m                title='Fraud Distribution by Location',[m
+[32m+[m[32m                hole=0.4[m
+[32m+[m[32m            )[m
+[32m+[m[32m            fig2.update_layout([m
+[32m+[m[32m                plot_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                paper_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                font=dict(color='white')[m
+             )[m
+             st.plotly_chart(fig2, use_container_width=True)[m
+[31m-    [m
+[31m-    def render_customer_analysis(self):[m
+[31m-        """Render customer analysis"""[m
+[31m-        st.markdown('<div class="section-header">👥 Customer Analysis</div>', unsafe_allow_html=True)[m
+         [m
+[31m-        col1, col2 = st.columns(2)[m
+[32m+[m[32m        # Second row of charts[m
+[32m+[m[32m        col3, col4 = st.columns(2)[m
+         [m
+[31m-        with col1:[m
+[31m-            # Gender distribution[m
+[31m-            gender_dist = self.df['CustGender'].value_counts().reset_index()[m
+[31m-            gender_dist.columns = ['Gender', 'Count'][m
+[32m+[m[32m        with col3:[m
+[32m+[m[32m            # Daily transaction trend[m
+[32m+[m[32m            daily_trend = filtered_df.groupby(filtered_df['TransactionDate'].dt.date).agg({[m
+[32m+[m[32m                'TransactionID': 'count',[m
+[32m+[m[32m                'IsFraud': 'sum',[m
+[32m+[m[32m                'TransactionAmount (INR)': 'sum'[m
+[32m+[m[32m            }).reset_index()[m
+             [m
+[31m-            fig1 = px.pie([m
+[31m-                gender_dist,[m
+[31m-                values='Count',[m
+[31m-                names='Gender',[m
+[31m-                title='Customer Gender Distribution',[m
+[31m-                template='plotly_white'[m
+[32m+[m[32m            fig3 = go.Figure()[m
+[32m+[m[32m            fig3.add_trace(go.Scatter([m
+[32m+[m[32m                x=daily_trend['TransactionDate'],[m
+[32m+[m[32m                y=daily_trend['TransactionID'],[m
+[32m+[m[32m                name='Total Transactions',[m
+[32m+[m[32m                line=dict(color='#4ECDC4')[m
+[32m+[m[32m            ))[m
+[32m+[m[32m            fig3.add_trace(go.Scatter([m
+[32m+[m[32m                x=daily_trend['TransactionDate'],[m
+[32m+[m[32m                y=daily_trend['IsFraud'],[m
+[32m+[m[32m                name='Fraud Cases',[m
+[32m+[m[32m                line=dict(color='#FF6B6B')[m
+[32m+[m[32m            ))[m
+[32m+[m[32m            fig3.update_layout([m
+[32m+[m[32m                title='Daily Transaction Trend',[m
+[32m+[m[32m                xaxis_title='Date',[m
+[32m+[m[32m                yaxis_title='Count',[m
+[32m+[m[32m                plot_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                paper_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                font=dict(color='white')[m
+             )[m
+[31m-            st.plotly_chart(fig1, use_container_width=True)[m
+[32m+[m[32m            st.plotly_chart(fig3, use_container_width=True)[m
+         [m
+[31m-        with col2:[m
+[31m-            # Account balance analysis[m
+[31m-            fig2 = px.box([m
+[31m-                self.df,[m
+[31m-                y='CustAccountBalance',[m
+[31m-                title='Account Balance Distribution',[m
+[31m-                template='plotly_white'[m
+[32m+[m[32m        with col4:[m
+[32m+[m[32m            # Hourly fraud pattern[m
+[32m+[m[32m            hourly_fraud = filtered_df.groupby('TransactionHour').agg({[m
+[32m+[m[32m                'TransactionID': 'count',[m
+[32m+[m[32m                'IsFraud': 'sum'[m
+[32m+[m[32m            }).reset_index()[m
+[32m+[m[32m            hourly_fraud['FraudRate'] = (hourly_fraud['IsFraud'] / hourly_fraud['TransactionID']) * 100[m
+[32m+[m[41m            [m
+[32m+[m[32m            fig4 = px.bar([m
+[32m+[m[32m                hourly_fraud,[m
+[32m+[m[32m                x='TransactionHour',[m
+[32m+[m[32m                y='FraudRate',[m
+[32m+[m[32m                title='Hourly Fraud Rate Pattern',[m
+[32m+[m[32m                color='FraudRate',[m
+[32m+[m[32m                color_continuous_scale='Viridis'[m
+             )[m
+[31m-            st.plotly_chart(fig2, use_container_width=True)[m
+[31m-    [m
+[31m-    def render_time_analysis(self):[m
+[31m-        """Render time-based analysis"""[m
+[31m-        st.markdown('<div class="section-header">⏰ Time-Based Analysis</div>', unsafe_allow_html=True)[m
+[32m+[m[32m            fig4.update_layout([m
+[32m+[m[32m                plot_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                paper_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                font=dict(color='white')[m
+[32m+[m[32m            )[m
+[32m+[m[32m            st.plotly_chart(fig4, use_container_width=True)[m
+         [m
+[31m-        col1, col2 = st.columns(2)[m
+[32m+[m[32m        # Third row of charts[m
+[32m+[m[32m        col5, col6 = st.columns(2)[m
+         [m
+[31m-        with col1:[m
+[31m-            # Convert transaction time to hours[m
+[31m-            self.df['TransactionHour'] = pd.to_datetime([m
+[31m-                self.df['TransactionTime'].astype(str).str.zfill(6), [m
+[31m-                format='%H%M%S', [m
+[31m-                errors='coerce'[m
+[31m-            ).dt.hour[m
+[32m+[m[32m        with col5:[m
+[32m+[m[32m            # Gender-wise fraud analysis[m
+[32m+[m[32m            gender_fraud = filtered_df.groupby('CustGender').agg({[m
+[32m+[m[32m                'TransactionID': 'count',[m
+[32m+[m[32m                'IsFraud': 'sum'[m
+[32m+[m[32m            }).reset_index()[m
+[32m+[m[32m            gender_fraud['FraudRate'] = (gender_fraud['IsFraud'] / gender_fraud['TransactionID']) * 100[m
+             [m
+[31m-            hourly_pattern = self.df['TransactionHour'].value_counts().sort_index().reset_index()[m
+[31m-            hourly_pattern.columns = ['Hour', 'Transaction Count'][m
+[31m-            [m
+[31m-            fig1 = px.line([m
+[31m-                hourly_pattern,[m
+[31m-                x='Hour',[m
+[31m-                y='Transaction Count',[m
+[31m-                title='Transactions by Hour of Day',[m
+[31m-                template='plotly_white'[m
+[32m+[m[32m            fig5 = px.bar([m
+[32m+[m[32m                gender_fraud,[m
+[32m+[m[32m                x='CustGender',[m
+[32m+[m[32m                y='FraudRate',[m
+[32m+[m[32m                title='Fraud Rate by Gender',[m
+[32m+[m[32m                color='CustGender',[m
+[32m+[m[32m                color_discrete_map={'M': '#4ECDC4', 'F': '#FF6B6B'}[m
+             )[m
+[31m-            st.plotly_chart(fig1, use_container_width=True)[m
+[32m+[m[32m            fig5.update_layout([m
+[32m+[m[32m                plot_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                paper_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                font=dict(color='white')[m
+[32m+[m[32m            )[m
+[32m+[m[32m            st.plotly_chart(fig5, use_container_width=True)[m
+         [m
+[31m-        with col2:[m
+[31m-            # Day of week pattern[m
+[31m-            self.df['DayOfWeek'] = self.df['TransactionDate'].dt.day_name()[m
+[31m-            day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][m
+[31m-            day_pattern = self.df['DayOfWeek'].value_counts().reindex(day_order).reset_index()[m
+[31m-            day_pattern.columns = ['Day', 'Transaction Count'][m
+[31m-            [m
+[31m-            fig2 = px.bar([m
+[31m-                day_pattern,[m
+[31m-                x='Day',[m
+[31m-                y='Transaction Count',[m
+[31m-                title='Transactions by Day of Week',[m
+[31m-                template='plotly_white'[m
+[32m+[m[32m        with col6:[m
+[32m+[m[32m            # Account balance vs fraud[m
+[32m+[m[32m            fig6 = px.scatter([m
+[32m+[m[32m                filtered_df.sample(min(1000, len(filtered_df))),[m
+[32m+[m[32m                x='CustAccountBalance',[m
+[32m+[m[32m                y='TransactionAmount (INR)',[m
+[32m+[m[32m                color='IsFraud',[m
+[32m+[m[32m                size='TransactionAmount (INR)',[m
+[32m+[m[32m                title='Account Balance vs Transaction Amount',[m
+[32m+[m[32m                color_discrete_map={0: '#4ECDC4', 1: '#FF6B6B'},[m
+[32m+[m[32m                opacity=0.7[m
+             )[m
+[31m-            st.plotly_chart(fig2, use_container_width=True)[m
+[32m+[m[32m            fig6.update_layout([m
+[32m+[m[32m                plot_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                paper_bgcolor='rgba(0,0,0,0)',[m
+[32m+[m[32m                font=dict(color='white')[m
+[32m+[m[32m            )[m
+[32m+[m[32m            st.plotly_chart(fig6, use_container_width=True)[m
+     [m
+[31m-    def render_data_preview(self):[m
+[31m-        """Render data preview and statistics"""[m
+[31m-        st.markdown('<div class="section-header">📋 Data Overview</div>', unsafe_allow_html=True)[m
+[32m+[m[32m    def render_fraud_alerts(self, filtered_df):[m
+[32m+[m[32m        """Render real-time fraud alerts"""[m
+[32m+[m[32m        st.markdown("### 🚨 Real-time Fraud Alerts")[m
+         [m
+[31m-        # Data preview[m
+[31m-        st.subheader("Sample Data (First 50 rows)")[m
+[31m-        st.dataframe(self.df.head(50), use_container_width=True)[m
+[32m+[m[32m        recent_frauds = filtered_df[filtered_df['IsFraud'] == 1].tail(10)[m
+         [m
+[31m-        # Data statistics[m
+[31m-        col1, col2 = st.columns(2)[m
+[32m+[m[32m        if not recent_frauds.empty:[m
+[32m+[m[32m            for _, fraud in recent_frauds.iterrows():[m
+[32m+[m[32m                alert_col1, alert_col2, alert_col3 = st.columns([2, 2, 1])[m
+[32m+[m[32m                with alert_col1:[m
+[32m+[m[32m                    st.markdown(f"**Transaction ID:** {fraud['TransactionID']}")[m
+[32m+[m[32m                with alert_col2:[m
+[32m+[m[32m                    st.markdown(f"**Amount:** ₹{fraud['TransactionAmount (INR)']:,.2f}")[m
+[32m+[m[32m                with alert_col3:[m
+[32m+[m[32m                    st.markdown(f"**Location:** {fraud['CustLocation']}")[m
+[32m+[m[32m                st.markdown('<div class="fraud-alert">🚨 HIGH RISK TRANSACTION DETECTED</div>', unsafe_allow_html=True)[m
+[32m+[m[32m                st.markdown("---")[m
+[32m+[m[32m        else:[m
+[32m+[m[32m            st.markdown('<div class="safe-transaction">✅ No fraud alerts in selected period</div>', unsafe_allow_html=True)[m
+[32m+[m[41m    [m
+[32m+[m[32m    def run(self):[m
+[32m+[m[32m        """Run the dashboard"""[m
+[32m+[m[32m        # Render sidebar and get filters[m
+[32m+[m[32m        filters = self.render_sidebar()[m
+         [m
+[31m-        with col1:[m
+[31m-            st.subheader("Numerical Statistics")[m
+[31m-            numerical_stats = self.df[['TransactionAmount (INR)', 'CustAccountBalance']].describe()[m
+[31m-            st.dataframe(numerical_stats, use_container_width=True)[m
+[32m+[m[32m        # Apply filters[m
+[32m+[m[32m        filtered_df = self.apply_filters(filters)[m
+         [m
+[31m-        with col2:[m
+[31m-            st.subheader("Categorical Statistics")[m
+[31m-            st.write(f"**Total Locations:** {self.df['CustLocation'].nunique()}")[m
+[31m-            st.write(f"**Gender Distribution:**")[m
+[31m-            st.write(self.df['CustGender'].value_counts())[m
+[32m+[m[32m        # Render main content[m
+[32m+[m[32m        self.render_header_metrics(filtered_df)[m
+[32m+[m[41m        [m
+[32m+[m[32m        # Render charts[m
+[32m+[m[32m        self.render_charts(filtered_df)[m
+[32m+[m[41m        [m
+[32m+[m[32m        # Render fraud alerts[m
+[32m+[m[32m        self.render_fraud_alerts(filtered_df)[m
+[32m+[m
+[32m+[m[32mdef main():[m
+[32m+[m[32m    # Initialize dashboard[m
+[32m+[m[32m    dashboard = FraudDetectionDashboard()[m
+     [m
+[31m-    def run(self):[m
+[31m-        """Run the complete dashboard"""[m
+[31m-        self.render_header()[m
+[31m-        self.render_transaction_analysis()[m
+[31m-        self.render_geographical_analysis()[m
+[31m-        self.render_customer_analysis()[m
+[31m-        self.render_time_analysis()[m
+[31m-        self.render_data_preview()[m
+[32m+[m[32m    # Run dashboard[m
+[32m+[m[32m    dashboard.run()[m
+ [m
+ if __name__ == "__main__":[m
+[31m-    dashboard = BankAnalyticsDashboard()[m
+[31m-    dashboard.run()[m
+[32m+[m[32m    main()[m
+\ No newline at end of file[m
+[1mdiff --git a/config.py b/config.py[m
+[1mindex cc08c4b..6885c37 100644[m
+[1m--- a/config.py[m
+[1m+++ b/config.py[m
+[36m@@ -1,11 +1,24 @@[m
+ ﻿import os[m
+ [m
+[31m-# Configuration with correct data path[m
+[31m-BASE_DIR = os.path.dirname(os.path.abspath(__file__))[m
+[31m-DATA_PATH = r"C:\Users\paras\Desktop\card_fraud_detection_project\data\bank_transactions.csv"[m
+[31m-MODEL_PATH = os.path.join(BASE_DIR, "models", "fraud_model.pkl")[m
+[31m-SCALER_PATH = os.path.join(BASE_DIR, "models", "scaler.pkl")[m
+[32m+[m[32mclass Config:[m
+[32m+[m[32m    DATA_PATH = 'data/bank_transactions.csv'[m
+[32m+[m[32m    MODEL_PATH = 'models/fraud_model.pkl'[m
+[32m+[m[32m    SCALER_PATH = 'models/scaler.pkl'[m
+[32m+[m[41m    [m
+[32m+[m[32m    # Performance settings[m
+[32m+[m[32m    CACHE_TTL = 300  # 5 minutes[m
+[32m+[m[32m    SAMPLE_SIZE = 1000[m
+[32m+[m[32m    CHUNK_SIZE = 10000[m
+[32m+[m[41m    [m
+[32m+[m[32m    # Dashboard settings[m
+[32m+[m[32m    DEFAULT_DATE_RANGE_DAYS = 365[m
+[32m+[m[41m    [m
+[32m+[m[32m    # Chart colors[m
+[32m+[m[32m    COLORS = {[m
+[32m+[m[32m        'primary': '#00ff41',[m
+[32m+[m[32m        'secondary': '#0080ff',[m
+[32m+[m[32m        'accent': '#ff0080',[m
+[32m+[m[32m        'warning': '#ffeb3b'[m
+[32m+[m[32m    }[m
+ [m
+[31m-print(f"Configuration loaded:")[m
+[31m-print(f"Data path: {DATA_PATH}")[m
+[31m-print(f"Data exists: {os.path.exists(DATA_PATH)}")[m
+[32m+[m[32mconfig = Config()[m
+[1mdiff --git a/main.py b/main.py[m
+[1mindex baafc51..978be2c 100644[m
+[1m--- a/main.py[m
+[1m+++ b/main.py[m
+[36m@@ -1,20 +1,60 @@[m
+[31m-﻿import sys[m
+[31m-import os[m
+[32m+[m[32m﻿import streamlit as st[m
+[32m+[m[32mfrom app_enhanced_dashboard import FraudDashboard[m
+ [m
+ def main():[m
+[31m-    print("Financial Fraud Detection System")[m
+[31m-    print("=" * 40)[m
+[32m+[m[32m    st.set_page_config([m
+[32m+[m[32m        page_title="Financial Fraud Analytics Platform",[m
+[32m+[m[32m        page_icon="🔍",[m
+[32m+[m[32m        layout="wide",[m
+[32m+[m[32m        initial_sidebar_state="expanded"[m
+[32m+[m[32m    )[m
+     [m
+[31m-    from config import MODEL_PATH[m
+[31m-    if not os.path.exists(MODEL_PATH):[m
+[31m-        print("No trained model found. Training model...")[m
+[31m-        from train_model import main as train_main[m
+[31m-        train_main()[m
+[31m-    else:[m
+[31m-        print("Trained model found.")[m
+[32m+[m[32m    # Add custom CSS for enhanced styling[m
+[32m+[m[32m    st.markdown('''[m
+[32m+[m[32m    <style>[m
+[32m+[m[32m    .main-header {[m
+[32m+[m[32m        font-size: 4rem;[m
+[32m+[m[32m        background: linear-gradient(45deg, #FF6B6B, #4ECDC4, #45B7D1, #96CEB4, #FFEAA7);[m
+[32m+[m[32m        -webkit-background-clip: text;[m
+[32m+[m[32m        -webkit-text-fill-color: transparent;[m
+[32m+[m[32m        text-align: center;[m
+[32m+[m[32m        margin-bottom: 2rem;[m
+[32m+[m[32m        font-weight: bold;[m
+[32m+[m[32m        text-shadow: 0 0 10px rgba(255,255,255,0.3);[m
+[32m+[m[32m    }[m
+     [m
+[31m-    print("\nTo launch the web interface, run:")[m
+[31m-    print("streamlit run app.py")[m
+[32m+[m[32m    .section-header {[m
+[32m+[m[32m        font-size: 2rem;[m
+[32m+[m[32m        color: #4ECDC4;[m
+[32m+[m[32m        border-bottom: 2px solid #4ECDC4;[m
+[32m+[m[32m        padding-bottom: 0.5rem;[m
+[32m+[m[32m        margin-top: 2rem;[m
+[32m+[m[32m        margin-bottom: 1rem;[m
+[32m+[m[32m    }[m
+[32m+[m[41m    [m
+[32m+[m[32m    .metric-card {[m
+[32m+[m[32m        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);[m
+[32m+[m[32m        padding: 1.5rem;[m
+[32m+[m[32m        border-radius: 15px;[m
+[32m+[m[32m        color: white;[m
+[32m+[m[32m        text-align: center;[m
+[32m+[m[32m        box-shadow: 0 4px 15px 0 rgba(0,0,0,0.2);[m
+[32m+[m[32m    }[m
+[32m+[m[41m    [m
+[32m+[m[32m    .stButton>button {[m
+[32m+[m[32m        background: linear-gradient(45deg, #FF6B6B, #4ECDC4);[m
+[32m+[m[32m        color: white;[m
+[32m+[m[32m        border: none;[m
+[32m+[m[32m        border-radius: 10px;[m
+[32m+[m[32m        padding: 0.5rem 2rem;[m
+[32m+[m[32m        font-weight: bold;[m
+[32m+[m[32m    }[m
+[32m+[m[32m    </style>[m
+[32m+[m[32m    ''', unsafe_allow_html=True)[m
+[32m+[m[41m    [m
+[32m+[m[32m    # Initialize dashboard[m
+[32m+[m[32m    dashboard = FraudDashboard()[m
+[32m+[m[32m    dashboard.run()[m
+ [m
+ if __name__ == "__main__":[m
+     main()[m
+[1mdiff --git a/models/__init__.py b/models/__init__.py[m
+[1mindex e02abfc..e69de29 100644[m
+[1m--- a/models/__init__.py[m
+[1m+++ b/models/__init__.py[m
+[36m@@ -1 +0,0 @@[m
+[31m-﻿[m
+[1mdiff --git a/models/fraud_model.py b/models/fraud_model.py[m
+[1mindex 1216306..f56e7d2 100644[m
+[1m--- a/models/fraud_model.py[m
+[1m+++ b/models/fraud_model.py[m
+[36m@@ -1,127 +1,151 @@[m
+[31m-﻿import pandas as pd[m
+[32m+[m[32mimport pandas as pd[m
+ import numpy as np[m
+[31m-from sklearn.model_selection import train_test_split[m
+[31m-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier[m
+[32m+[m[32mfrom sklearn.ensemble import RandomForestClassifier[m
+ from sklearn.linear_model import LogisticRegression[m
+[32m+[m[32mfrom lightgbm import LGBMClassifier[m
+[32m+[m[32mfrom sklearn.model_selection import train_test_split[m
+ from sklearn.metrics import classification_report, roc_auc_score, precision_recall_curve[m
+[31m-from sklearn.preprocessing import StandardScaler[m
+ from imblearn.over_sampling import SMOTE[m
+[31m-import xgboost as xgb[m
+[31m-import lightgbm as lgb[m
+ import joblib[m
+ import warnings[m
+ warnings.filterwarnings('ignore')[m
+ [m
+ class FraudDetectionModel:[m
+[31m-    def __init__(self, model_type='xgb'):[m
+[31m-        self.model_type = model_type[m
+[32m+[m[32m    def __init__(self):[m
+         self.model = None[m
+[31m-        self.scaler = StandardScaler()[m
+[32m+[m[32m        self.scaler = None[m
+         self.feature_columns = [][m
+         self.is_trained = False[m
+[31m-        [m
+[31m-    def prepare_features(self, df, feature_columns):[m
+[31m-        self.feature_columns = feature_columns[m
+[31m-        [m
+[31m-        X = df[feature_columns].copy()[m
+[31m-        [m
+[31m-        X = X.replace([np.inf, -np.inf], np.nan)[m
+[31m-        X = X.fillna(0)[m
+[31m-        [m
+[31m-        return X[m
+     [m
+[31m-    def train(self, df, feature_columns, target_column='IsFraud'):[m
+[31m-        print("Training fraud detection model...")[m
+[31m-        [m
+[31m-        X = self.prepare_features(df, feature_columns)[m
+[31m-        y = df[target_column][m
+[31m-        [m
+[31m-        X_train, X_test, y_train, y_test = train_test_split([m
+[31m-            X, y, test_size=0.2, random_state=42, stratify=y[m
+[31m-        )[m
+[31m-        [m
+[31m-        smote = SMOTE(random_state=42)[m
+[31m-        X_train_resampled, y_train_resampled = smote.fit_resample(X_train, y_train)[m
+[31m-        [m
+[31m-        X_train_scaled = self.scaler.fit_transform(X_train_resampled)[m
+[31m-        X_test_scaled = self.scaler.transform(X_test)[m
+[31m-        [m
+[31m-        if self.model_type == 'xgb':[m
+[31m-            self.model = xgb.XGBClassifier([m
+[31m-                n_estimators=100,[m
+[31m-                max_depth=6,[m
+[31m-                learning_rate=0.1,[m
+[31m-                random_state=42,[m
+[31m-                scale_pos_weight=len(y_train_resampled) / sum(y_train_resampled)[m
+[31m-            )[m
+[31m-        elif self.model_type == 'lgb':[m
+[31m-            self.model = lgb.LGBMClassifier([m
+[31m-                n_estimators=100,[m
+[31m-                max_depth=6,[m
+[31m-                learning_rate=0.1,[m
+[31m-                random_state=42,[m
+[31m-                is_unbalance=True[m
+[31m-            )[m
+[31m-        elif self.model_type == 'rf':[m
+[31m-            self.model = RandomForestClassifier([m
+[31m-                n_estimators=100,[m
+[31m-                max_depth=10,[m
+[31m-                random_state=42,[m
+[31m-                class_weight='balanced'[m
+[31m-            )[m
+[31m-        else:[m
+[31m-            self.model = LogisticRegression([m
+[31m-                random_state=42,[m
+[31m-                class_weight='balanced',[m
+[31m-                max_iter=1000[m
+[32m+[m[32m    def train(self, X, y, model_type='lightgbm'):[m
+[32m+[m[32m        """Train the fraud detection model"""[m
+[32m+[m[32m        try:[m
+[32m+[m[32m            # Handle class imbalance using SMOTE[m
+[32m+[m[32m            smote = SMOTE(random_state=42)[m
+[32m+[m[32m            X_resampled, y_resampled = smote.fit_resample(X, y)[m
+[32m+[m[41m            [m
+[32m+[m[32m            # Split the data[m
+[32m+[m[32m            X_train, X_test, y_train, y_test = train_test_split([m
+[32m+[m[32m                X_resampled, y_resampled, test_size=0.2, random_state=42, stratify=y_resampled[m
+             )[m
+[31m-        [m
+[31m-        self.model.fit(X_train_scaled, y_train_resampled)[m
+[31m-        [m
+[31m-        self._evaluate_model(X_test_scaled, y_test)[m
+[31m-        [m
+[31m-        self.is_trained = True[m
+[31m-        return self.model[m
+[32m+[m[41m            [m
+[32m+[m[32m            # Initialize model[m
+[32m+[m[32m            if model_type == 'lightgbm':[m
+[32m+[m[32m                self.model = LGBMClassifier([m
+[32m+[m[32m                    n_estimators=100,[m
+[32m+[m[32m                    learning_rate=0.1,[m
+[32m+[m[32m                    max_depth=7,[m
+[32m+[m[32m                    random_state=42,[m
+[32m+[m[32m                    is_unbalance=True[m
+[32m+[m[32m                )[m
+[32m+[m[32m            elif model_type == 'random_forest':[m
+[32m+[m[32m                self.model = RandomForestClassifier([m
+[32m+[m[32m                    n_estimators=100,[m
+[32m+[m[32m                    max_depth=10,[m
+[32m+[m[32m                    random_state=42,[m
+[32m+[m[32m                    class_weight='balanced'[m
+[32m+[m[32m                )[m
+[32m+[m[32m            else:  # logistic regression[m
+[32m+[m[32m                self.model = LogisticRegression([m
+[32m+[m[32m                    random_state=42,[m
+[32m+[m[32m                    class_weight='balanced',[m
+[32m+[m[32m                    max_iter=1000[m
+[32m+[m[32m                )[m
+[32m+[m[41m            [m
+[32m+[m[32m            # Train model[m
+[32m+[m[32m            self.model.fit(X_train, y_train)[m
+[32m+[m[41m            [m
+[32m+[m[32m            # Evaluate model[m
+[32m+[m[32m            y_pred = self.model.predict(X_test)[m
+[32m+[m[32m            y_pred_proba = self.model.predict_proba(X_test)[:, 1][m
+[32m+[m[41m            [m
+[32m+[m[32m            # Calculate metrics[m
+[32m+[m[32m            auc_score = roc_auc_score(y_test, y_pred_proba)[m
+[32m+[m[41m            [m
+[32m+[m[32m            print(f"Model trained successfully!")[m
+[32m+[m[32m            print(f"AUC Score: {auc_score:.4f}")[m
+[32m+[m[32m            print("\nClassification Report:")[m
+[32m+[m[32m            print(classification_report(y_test, y_pred))[m
+[32m+[m[41m            [m
+[32m+[m[32m            self.is_trained = True[m
+[32m+[m[32m            return auc_score[m
+[32m+[m[41m            [m
+[32m+[m[32m        except Exception as e:[m
+[32m+[m[32m            print(f"Error training model: {str(e)}")[m
+[32m+[m[32m            return None[m
+     [m
+[31m-    def _evaluate_model(self, X_test, y_test):[m
+[31m-        y_pred = self.model.predict(X_test)[m
+[31m-        y_pred_proba = self.model.predict_proba(X_test)[:, 1][m
+[31m-        [m
+[31m-        print("\n" + "="*50)[m
+[31m-        print("MODEL EVALUATION")[m
+[31m-        print("="*50)[m
+[31m-        print(f"ROC-AUC Score: {roc_auc_score(y_test, y_pred_proba):.4f}")[m
+[31m-        print("\nClassification Report:")[m
+[31m-        print(classification_report(y_test, y_pred, target_names=['Legitimate', 'Fraud']))[m
+[32m+[m[32m    def predict(self, X):[m
+[32m+[m[32m        """Make predictions on new data"""[m
+[32m+[m[32m        if not self.is_trained:[m
+[32m+[m[32m            raise ValueError("Model must be trained before making predictions")[m
+         [m
+[31m-        precision, recall, thresholds = precision_recall_curve(y_test, y_pred_proba)[m
+[31m-        f1_scores = 2 * (precision * recall) / (precision + recall + 1e-8)[m
+[31m-        optimal_idx = np.argmax(f1_scores)[m
+[31m-        optimal_threshold = thresholds[optimal_idx][m
+[32m+[m[32m        predictions = self.model.predict(X)[m
+[32m+[m[32m        probabilities = self.model.predict_proba(X)[:, 1][m
+         [m
+[31m-        print(f"Optimal threshold: {optimal_threshold:.4f}")[m
+[31m-        print(f"Best F1-Score: {f1_scores[optimal_idx]:.4f}")[m
+[32m+[m[32m        return predictions, probabilities[m
+     [m
+[31m-    def predict(self, df, return_probability=True):[m
+[32m+[m[32m    def predict_single_transaction(self, transaction_data):[m
+[32m+[m[32m        """Predict fraud probability for a single transaction"""[m
+         if not self.is_trained:[m
+             raise ValueError("Model must be trained before making predictions")[m
+         [m
+[31m-        X = self.prepare_features(df, self.feature_columns)[m
+[31m-        X_scaled = self.scaler.transform(X)[m
+[32m+[m[32m        # Convert to DataFrame and ensure correct feature order[m
+[32m+[m[32m        transaction_df = pd.DataFrame([transaction_data])[m
+[32m+[m[41m        [m
+[32m+[m[32m        # Ensure all feature columns are present[m
+[32m+[m[32m        for col in self.feature_columns:[m
+[32m+[m[32m            if col not in transaction_df.columns:[m
+[32m+[m[32m                transaction_df[col] = 0[m
+[32m+[m[41m        [m
+[32m+[m[32m        transaction_df = transaction_df[self.feature_columns][m
+         [m
+[31m-        if return_probability:[m
+[31m-            return self.model.predict_proba(X_scaled)[:, 1][m
+[32m+[m[32m        # Make prediction[m
+[32m+[m[32m        prediction = self.model.predict(transaction_df)[0][m
+[32m+[m[32m        probability = self.model.predict_proba(transaction_df)[0, 1][m
+[32m+[m[41m        [m
+[32m+[m[32m        return prediction, probability[m
+[32m+[m[41m    [m
+[32m+[m[32m    def save_model(self, file_path):[m
+[32m+[m[32m        """Save the trained model"""[m
+[32m+[m[32m        if self.is_trained:[m
+[32m+[m[32m            joblib.dump({[m
+[32m+[m[32m                'model': self.model,[m
+[32m+[m[32m                'feature_columns': self.feature_columns[m
+[32m+[m[32m            }, file_path)[m
+[32m+[m[32m            print(f"Model saved to {file_path}")[m
+         else:[m
+[31m-            return self.model.predict(X_scaled)[m
+[32m+[m[32m            print("No trained model to save")[m
+[32m+[m[41m    [m
+[32m+[m[32m    def load_model(self, file_path):[m
+[32m+[m[32m        """Load a trained model"""[m
+[32m+[m[32m        try:[m
+[32m+[m[32m            loaded_data = joblib.load(file_path)[m
+[32m+[m[32m            self.model = loaded_data['model'][m
+[32m+[m[32m            self.feature_columns = loaded_data['feature_columns'][m
+[32m+[m[32m            self.is_trained = True[m
+[32m+[m[32m            print(f"Model loaded from {file_path}")[m
+[32m+[m[32m        except Exception as e:[m
+[32m+[m[32m            print(f"Error loading model: {str(e)}")[m
+[32m+[m
+[32m+[m[32m# Example usage[m
+[32m+[m[32mif __name__ == "__main__":[m
+[32m+[m[32m    # This would be used in training scripts[m
+[32m+[m[32m    from utils.data_preprocessor import DataPreprocessor[m
+     [m
+[31m-    def save_model(self, model_path, scaler_path):[m
+[31m-        joblib.dump(self.model, model_path)[m
+[31m-        joblib.dump(self.scaler, scaler_path)[m
+[31m-        print(f"Model saved to {model_path}")[m
+[31m-        print(f"Scaler saved to {scaler_path}")[m
+[32m+[m[32m    # Initialize preprocessor[m
+[32m+[m[32m    preprocessor = DataPreprocessor()[m
+     [m
+[31m-    def load_model(self, model_path, scaler_path):[m
+[31m-        self.model = joblib.load(model_path)[m
+[31m-        self.scaler = joblib.load(scaler_path)[m
+[31m-        self.is_trained = True[m
+[31m-        print(f"Model loaded from {model_path}")[m
+[32m+[m[32m    # Load and preprocess data[m
+[32m+[m[32m    df = preprocessor.load_and_preprocess('data/bank_transactions.csv')[m
+[32m+[m[41m    [m
+[32m+[m[32m    if df is not None:[m
+[32m+[m[32m        # Prepare training data[m
+[32m+[m[32m        X, y, feature_columns = preprocessor.prepare_training_data(df)[m
+[32m+[m[41m        [m
+[32m+[m[32m        # Initialize and train model[m
+[32m+[m[32m        model = FraudDetectionModel()[m
+[32m+[m[32m        model.feature_columns = feature_columns[m
+[32m+[m[32m        auc_score = model.train(X, y)[m
+[32m+[m[41m        [m
+[32m+[m[32m        # Save model[m
+[32m+[m[32m        model.save_model('models/fraud_model.pkl')[m
+\ No newline at end of file[m
+[1mdiff --git a/requirements.txt b/requirements.txt[m
+[1mindex 151f8e8..302e670 100644[m
+[1m--- a/requirements.txt[m
+[1m+++ b/requirements.txt[m
+[36m@@ -1,10 +1,5 @@[m
+[31m-﻿pandas==1.5.3[m
+[31m-numpy==1.24.3[m
+[31m-scikit-learn==1.2.2[m
+[31m-xgboost==1.7.5[m
+[31m-lightgbm==3.3.5[m
+[31m-imbalanced-learn==0.10.1[m
+[31m-shap==0.41.0[m
+[31m-streamlit==1.28.0[m
+[31m-plotly==5.17.0[m
+[31m-joblib==1.2.0[m
+[32m+[m[32m﻿streamlit>=1.28.0[m
+[32m+[m[32mpandas>=1.5.0[m
+[32m+[m[32mnumpy>=1.21.0[m
+[32m+[m[32mplotly>=5.0.0[m
+[32m+[m[32mscikit-learn>=1.0.0[m
+[1mdiff --git a/run_dashboard.ps1 b/run_dashboard.ps1[m
+[1mindex 43cdd1b..058afbb 100644[m
+[1m--- a/run_dashboard.ps1[m
+[1m+++ b/run_dashboard.ps1[m
+[36m@@ -1,2 +1,5 @@[m
+[31m-﻿echo "Starting Modern Fraud Analytics Dashboard..."[m
+[31m-streamlit run app_modern.py[m
+[32m+[m[32m﻿Write-Host "Starting Financial Analytics Dashboard..." -ForegroundColor Green[m
+[32m+[m[32mWrite-Host "Loading 1M+ transactions with optimized performance..." -ForegroundColor Yellow[m
+[32m+[m[32mWrite-Host "Opening browser automatically..." -ForegroundColor Cyan[m
+[32m+[m
+[32m+[m[32mstreamlit run app_enhanced_dashboard.py[m
+[1mdiff --git a/utils/__init__.py b/utils/__init__.py[m
+[1mindex e02abfc..e69de29 100644[m
+[1m--- a/utils/__init__.py[m
+[1m+++ b/utils/__init__.py[m
+[36m@@ -1 +0,0 @@[m
+[31m-﻿[m
+[1mdiff --git a/utils/data_preprocessor.py b/utils/data_preprocessor.py[m
+[1mindex 2bda1e0..2072988 100644[m
+[1m--- a/utils/data_preprocessor.py[m
+[1m+++ b/utils/data_preprocessor.py[m
+[36m@@ -1,97 +1,125 @@[m
+[31m-﻿import pandas as pd[m
+[32m+[m[32mimport pandas as pd[m
+ import numpy as np[m
+[31m-from datetime import datetime[m
+[32m+[m[32mfrom sklearn.preprocessing import StandardScaler[m
+[32m+[m[32mfrom sklearn.model_selection import train_test_split[m
+ import warnings[m
+ warnings.filterwarnings('ignore')[m
+ [m
+ class DataPreprocessor:[m
+     def __init__(self):[m
+[32m+[m[32m        self.scaler = StandardScaler()[m
+         self.feature_columns = [][m
+[31m-        [m
+[31m-    def load_data(self, file_path):[m
+[31m-        df = pd.read_csv(file_path)[m
+[31m-        print(f"Loaded data with {len(df)} transactions")[m
+[31m-        return df[m
+     [m
+[31m-    def preprocess_data(self, df):[m
+[31m-        df_clean = self._clean_data(df)[m
+[31m-        df_features = self._feature_engineering(df_clean)[m
+[31m-        return df_features[m
+[32m+[m[32m    def load_and_preprocess(self, file_path):[m
+[32m+[m[32m        """Load and preprocess the transaction data"""[m
+[32m+[m[32m        try:[m
+[32m+[m[32m            # Load data[m
+[32m+[m[32m            df = pd.read_csv(file_path)[m
+[32m+[m[41m            [m
+[32m+[m[32m            # Basic preprocessing[m
+[32m+[m[32m            df = self._basic_preprocessing(df)[m
+[32m+[m[41m            [m
+[32m+[m[32m            # Feature engineering[m
+[32m+[m[32m            df = self._feature_engineering(df)[m
+[32m+[m[41m            [m
+[32m+[m[32m            # Create target variable (simulated fraud labels)[m
+[32m+[m[32m            df = self._create_fraud_labels(df)[m
+[32m+[m[41m            [m
+[32m+[m[32m            return df[m
+[32m+[m[41m            [m
+[32m+[m[32m        except Exception as e:[m
+[32m+[m[32m            print(f"Error in data preprocessing: {str(e)}")[m
+[32m+[m[32m            return None[m
+     [m
+[31m-    def _clean_data(self, df):[m
+[31m-        df['CustAccountBalance'] = df['CustAccountBalance'].fillna(0)[m
+[31m-        df['CustGender'] = df['CustGender'].fillna('Unknown')[m
+[32m+[m[32m    def _basic_preprocessing(self, df):[m
+[32m+[m[32m        """Perform basic data preprocessing"""[m
+[32m+[m[32m        # Convert date columns[m
+[32m+[m[32m        df['TransactionDate'] = pd.to_datetime(df['TransactionDate'], format='%d-%m-%Y', errors='coerce')[m
+         [m
+[31m-        df['TransactionDate'] = pd.to_datetime(df['TransactionDate'], format='%d/%m/%y', errors='coerce')[m
+[31m-        df['CustomerDOB'] = pd.to_datetime(df['CustomerDOB'], format='%d/%m/%y', errors='coerce')[m
+[31m-        [m
+[31m-        invalid_dob_mask = df['CustomerDOB'] < pd.Timestamp('1900-01-01')[m
+[31m-        df.loc[invalid_dob_mask, 'CustomerDOB'] = pd.NaT[m
+[31m-        [m
+[31m-        df['CustomerAge'] = (df['TransactionDate'] - df['CustomerDOB']).dt.days // 365[m
+[31m-        df['CustomerAge'] = df['CustomerAge'].fillna(df['CustomerAge'].median())[m
+[31m-        df['CustomerAge'] = df['CustomerAge'].clip(18, 100)[m
+[32m+[m[32m        # Handle missing values[m
+[32m+[m[32m        df['CustAccountBalance'] = df['CustAccountBalance'].fillna(0)[m
+[32m+[m[32m        df['TransactionAmount (INR)'] = df['TransactionAmount (INR)'].fillna(0)[m
+         [m
+[31m-        df['TransactionTime'] = pd.to_datetime(df['TransactionTime'].astype(str).str.zfill(6), format='%H%M%S', errors='coerce').dt.time[m
+[31m-        df['TransactionHour'] = pd.to_datetime(df['TransactionTime'].astype(str), format='%H:%M:%S').dt.hour[m
+[32m+[m[32m        # Convert gender to numerical[m
+[32m+[m[32m        df['CustGender'] = df['CustGender'].map({'M': 0, 'F': 1}).fillna(0)[m
+         [m
+         return df[m
+     [m
+     def _feature_engineering(self, df):[m
+[31m-        features_df = df.copy()[m
+[32m+[m[32m        """Create additional features for fraud detection"""[m
+[32m+[m[32m        # Time-based features[m
+[32m+[m[32m        df['TransactionHour'] = df['TransactionTime'] // 10000[m
+[32m+[m[32m        df['TransactionDayOfWeek'] = df['TransactionDate'].dt.dayofweek[m
+[32m+[m[32m        df['TransactionMonth'] = df['TransactionDate'].dt.month[m
+         [m
+[31m-        features_df['AmountToBalanceRatio'] = features_df['TransactionAmount (INR)'] / (features_df['CustAccountBalance'] + 1)[m
+[31m-        features_df['IsHighValue'] = (features_df['TransactionAmount (INR)'] > 10000).astype(int)[m
+[31m-        features_df['IsLowBalance'] = (features_df['CustAccountBalance'] < 1000).astype(int)[m
+[32m+[m[32m        # Amount-based features[m
+[32m+[m[32m        df['AmountToBalanceRatio'] = df['TransactionAmount (INR)'] / (df['CustAccountBalance'] + 1)[m
+[32m+[m[32m        df['LogTransactionAmount'] = np.log1p(df['TransactionAmount (INR)'])[m
+         [m
+[31m-        features_df['TransactionDayOfWeek'] = features_df['TransactionDate'].dt.dayofweek[m
+[31m-        features_df['TransactionMonth'] = features_df['TransactionDate'].dt.month[m
+[31m-        features_df['IsWeekend'] = features_df['TransactionDayOfWeek'].isin([5, 6]).astype(int)[m
+[31m-        features_df['IsNight'] = ((features_df['TransactionHour'] >= 22) | (features_df['TransactionHour'] <= 6)).astype(int)[m
+[32m+[m[32m        # Customer behavior features[m
+[32m+[m[32m        customer_stats = df.groupby('CustomerID').agg({[m
+[32m+[m[32m            'TransactionAmount (INR)': ['count', 'mean', 'std'],[m
+[32m+[m[32m            'TransactionDate': ['min', 'max'][m
+[32m+[m[32m        }).reset_index()[m
+         [m
+[31m-        np.random.seed(42)[m
+[31m-        features_df['CustomerTransactionFrequency'] = np.random.poisson(5, len(features_df))[m
+[31m-        features_df['CustomerAvgTransaction'] = np.random.normal(5000, 2000, len(features_df))[m
+[31m-        features_df['AmountDeviati

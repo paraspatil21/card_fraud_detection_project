@@ -1,11 +1,24 @@
 ﻿import os
 
-# Configuration with correct data path
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_PATH = r"C:\Users\paras\Desktop\card_fraud_detection_project\data\bank_transactions.csv"
-MODEL_PATH = os.path.join(BASE_DIR, "models", "fraud_model.pkl")
-SCALER_PATH = os.path.join(BASE_DIR, "models", "scaler.pkl")
+class Config:
+    DATA_PATH = 'data/bank_transactions.csv'
+    MODEL_PATH = 'models/fraud_model.pkl'
+    SCALER_PATH = 'models/scaler.pkl'
+    
+    # Performance settings
+    CACHE_TTL = 300  # 5 minutes
+    SAMPLE_SIZE = 1000
+    CHUNK_SIZE = 10000
+    
+    # Dashboard settings
+    DEFAULT_DATE_RANGE_DAYS = 365
+    
+    # Chart colors
+    COLORS = {
+        'primary': '#00ff41',
+        'secondary': '#0080ff',
+        'accent': '#ff0080',
+        'warning': '#ffeb3b'
+    }
 
-print(f"Configuration loaded:")
-print(f"Data path: {DATA_PATH}")
-print(f"Data exists: {os.path.exists(DATA_PATH)}")
+config = Config()

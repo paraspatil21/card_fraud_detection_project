@@ -1,127 +1,151 @@
-﻿import pandas as pd
+import pandas as pd
 import numpy as np
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from lightgbm import LGBMClassifier
+from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, roc_auc_score, precision_recall_curve
-from sklearn.preprocessing import StandardScaler
 from imblearn.over_sampling import SMOTE
-import xgboost as xgb
-import lightgbm as lgb
 import joblib
 import warnings
 warnings.filterwarnings('ignore')
 
 class FraudDetectionModel:
-    def __init__(self, model_type='xgb'):
-        self.model_type = model_type
+    def __init__(self):
         self.model = None
-        self.scaler = StandardScaler()
+        self.scaler = None
         self.feature_columns = []
         self.is_trained = False
-        
-    def prepare_features(self, df, feature_columns):
-        self.feature_columns = feature_columns
-        
-        X = df[feature_columns].copy()
-        
-        X = X.replace([np.inf, -np.inf], np.nan)
-        X = X.fillna(0)
-        
-        return X
     
-    def train(self, df, feature_columns, target_column='IsFraud'):
-        print("Training fraud detection model...")
-        
-        X = self.prepare_features(df, feature_columns)
-        y = df[target_column]
-        
-        X_train, X_test, y_train, y_test = train_test_split(
-            X, y, test_size=0.2, random_state=42, stratify=y
-        )
-        
-        smote = SMOTE(random_state=42)
-        X_train_resampled, y_train_resampled = smote.fit_resample(X_train, y_train)
-        
-        X_train_scaled = self.scaler.fit_transform(X_train_resampled)
-        X_test_scaled = self.scaler.transform(X_test)
-        
-        if self.model_type == 'xgb':
-            self.model = xgb.XGBClassifier(
-                n_estimators=100,
-                max_depth=6,
-                learning_rate=0.1,
-                random_state=42,
-                scale_pos_weight=len(y_train_resampled) / sum(y_train_resampled)
+    def train(self, X, y, model_type='lightgbm'):
+        """Train the fraud detection model"""
+        try:
+            # Handle class imbalance using SMOTE
+            smote = SMOTE(random_state=42)
+            X_resampled, y_resampled = smote.fit_resample(X, y)
+            
+            # Split the data
+            X_train, X_test, y_train, y_test = train_test_split(
+                X_resampled, y_resampled, test_size=0.2, random_state=42, stratify=y_resampled
             )
-        elif self.model_type == 'lgb':
-            self.model = lgb.LGBMClassifier(
-                n_estimators=100,
-                max_depth=6,
-                learning_rate=0.1,
-                random_state=42,
-                is_unbalance=True
-            )
-        elif self.model_type == 'rf':
-            self.model = RandomForestClassifier(
-                n_estimators=100,
-                max_depth=10,
-                random_state=42,
-                class_weight='balanced'
-            )
-        else:
-            self.model = LogisticRegression(
-                random_state=42,
-                class_weight='balanced',
-                max_iter=1000
-            )
-        
-        self.model.fit(X_train_scaled, y_train_resampled)
-        
-        self._evaluate_model(X_test_scaled, y_test)
-        
-        self.is_trained = True
-        return self.model
+            
+            # Initialize model
+            if model_type == 'lightgbm':
+                self.model = LGBMClassifier(
+                    n_estimators=100,
+                    learning_rate=0.1,
+                    max_depth=7,
+                    random_state=42,
+                    is_unbalance=True
+                )
+            elif model_type == 'random_forest':
+                self.model = RandomForestClassifier(
+                    n_estimators=100,
+                    max_depth=10,
+                    random_state=42,
+                    class_weight='balanced'
+                )
+            else:  # logistic regression
+                self.model = LogisticRegression(
+                    random_state=42,
+                    class_weight='balanced',
+                    max_iter=1000
+                )
+            
+            # Train model
+            self.model.fit(X_train, y_train)
+            
+            # Evaluate model
+            y_pred = self.model.predict(X_test)
+            y_pred_proba = self.model.predict_proba(X_test)[:, 1]
+            
+            # Calculate metrics
+            auc_score = roc_auc_score(y_test, y_pred_proba)
+            
+            print(f"Model trained successfully!")
+            print(f"AUC Score: {auc_score:.4f}")
+            print("\nClassification Report:")
+            print(classification_report(y_test, y_pred))
+            
+            self.is_trained = True
+            return auc_score
+            
+        except Exception as e:
+            print(f"Error training model: {str(e)}")
+            return None
     
-    def _evaluate_model(self, X_test, y_test):
-        y_pred = self.model.predict(X_test)
-        y_pred_proba = self.model.predict_proba(X_test)[:, 1]
-        
-        print("\n" + "="*50)
-        print("MODEL EVALUATION")
-        print("="*50)
-        print(f"ROC-AUC Score: {roc_auc_score(y_test, y_pred_proba):.4f}")
-        print("\nClassification Report:")
-        print(classification_report(y_test, y_pred, target_names=['Legitimate', 'Fraud']))
-        
-        precision, recall, thresholds = precision_recall_curve(y_test, y_pred_proba)
-        f1_scores = 2 * (precision * recall) / (precision + recall + 1e-8)
-        optimal_idx = np.argmax(f1_scores)
-        optimal_threshold = thresholds[optimal_idx]
-        
-        print(f"Optimal threshold: {optimal_threshold:.4f}")
-        print(f"Best F1-Score: {f1_scores[optimal_idx]:.4f}")
-    
-    def predict(self, df, return_probability=True):
+    def predict(self, X):
+        """Make predictions on new data"""
         if not self.is_trained:
             raise ValueError("Model must be trained before making predictions")
         
-        X = self.prepare_features(df, self.feature_columns)
-        X_scaled = self.scaler.transform(X)
+        predictions = self.model.predict(X)
+        probabilities = self.model.predict_proba(X)[:, 1]
         
-        if return_probability:
-            return self.model.predict_proba(X_scaled)[:, 1]
+        return predictions, probabilities
+    
+    def predict_single_transaction(self, transaction_data):
+        """Predict fraud probability for a single transaction"""
+        if not self.is_trained:
+            raise ValueError("Model must be trained before making predictions")
+        
+        # Convert to DataFrame and ensure correct feature order
+        transaction_df = pd.DataFrame([transaction_data])
+        
+        # Ensure all feature columns are present
+        for col in self.feature_columns:
+            if col not in transaction_df.columns:
+                transaction_df[col] = 0
+        
+        transaction_df = transaction_df[self.feature_columns]
+        
+        # Make prediction
+        prediction = self.model.predict(transaction_df)[0]
+        probability = self.model.predict_proba(transaction_df)[0, 1]
+        
+        return prediction, probability
+    
+    def save_model(self, file_path):
+        """Save the trained model"""
+        if self.is_trained:
+            joblib.dump({
+                'model': self.model,
+                'feature_columns': self.feature_columns
+            }, file_path)
+            print(f"Model saved to {file_path}")
         else:
-            return self.model.predict(X_scaled)
+            print("No trained model to save")
     
-    def save_model(self, model_path, scaler_path):
-        joblib.dump(self.model, model_path)
-        joblib.dump(self.scaler, scaler_path)
-        print(f"Model saved to {model_path}")
-        print(f"Scaler saved to {scaler_path}")
+    def load_model(self, file_path):
+        """Load a trained model"""
+        try:
+            loaded_data = joblib.load(file_path)
+            self.model = loaded_data['model']
+            self.feature_columns = loaded_data['feature_columns']
+            self.is_trained = True
+            print(f"Model loaded from {file_path}")
+        except Exception as e:
+            print(f"Error loading model: {str(e)}")
+
+# Example usage
+if __name__ == "__main__":
+    # This would be used in training scripts
+    from utils.data_preprocessor import DataPreprocessor
     
-    def load_model(self, model_path, scaler_path):
-        self.model = joblib.load(model_path)
-        self.scaler = joblib.load(scaler_path)
-        self.is_trained = True
-        print(f"Model loaded from {model_path}")
+    # Initialize preprocessor
+    preprocessor = DataPreprocessor()
+    
+    # Load and preprocess data
+    df = preprocessor.load_and_preprocess('data/bank_transactions.csv')
+    
+    if df is not None:
+        # Prepare training data
+        X, y, feature_columns = preprocessor.prepare_training_data(df)
+        
+        # Initialize and train model
+        model = FraudDetectionModel()
+        model.feature_columns = feature_columns
+        auc_score = model.train(X, y)
+        
+        # Save model
+        model.save_model('models/fraud_model.pkl')
